@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sliding Puzzle Game</title>
+    <meta name="description" content="A classic sliding puzzle game with multiple difficulty levels and smart solving feature.">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Sliding Puzzle Game</h1>
+            <p class="subtitle">Arrange numbers in ascending order with the empty space at the end</p>
+        </header>
+
+        <main class="game-container">
+            <div class="game-area">
+                <div id="solved-message" class="solved-message hidden">
+                    <span class="icon">🎉</span>
+                    <span class="text">Puzzle Solved!</span>
+                </div>
+
+                <div id="game-board" class="game-board"></div>
+
+                <div class="stats">
+                    <div class="stat">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                        <span class="label">Moves:</span>
+                        <span id="moves-count" class="value">0</span>
+                    </div>
+                    <div class="stat">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span class="label">Time:</span>
+                        <span id="time-display" class="value">0:00</span>
+                    </div>
+                </div>
+
+                <div class="solver-status">
+                    <div id="solve-status"></div>
+                    <div id="hint-display" class="hint hidden"></div>
+                    <div id="remaining-steps" class="remaining-steps hidden"></div>
+                </div>
+            </div>
+
+            <aside class="controls">
+                <h2>Game Settings</h2>
+
+                <div class="control-group">
+                    <label for="board-size">Board Size</label>
+                    <select id="board-size">
+                        <option value="3">3×3</option>
+                        <option value="4">4×4</option>
+                        <option value="5">5×5</option>
+                        <option value="6">6×6</option>
+                        <option value="7">7×7</option>
+                        <option value="8">8×8</option>
+                    </select>
+                </div>
+
+                <button id="new-game-btn" class="btn btn-primary">New Game</button>
+                <button id="edit-mode-btn" class="btn btn-secondary">Manual Setup</button>
+                <button id="solve-btn" class="btn btn-secondary">Solve</button>
+                <button id="next-move-btn" class="btn btn-secondary" disabled>Next Move</button>
+
+                <div class="instructions">
+                    <h3>How to Play</h3>
+                    <ul>
+                        <li>Click any tile in the same row or column as the empty space to slide it</li>
+                        <li>Arrange numbers 1 to n²-1 in ascending order</li>
+                        <li>Empty space should be at the end (bottom-right)</li>
+                    </ul>
+                </div>
+            </aside>
+        </main>
+
+        <!-- Number picker modal for edit mode -->
+        <div id="number-picker" class="modal hidden">
+            <div class="modal-content">
+                <div id="number-grid" class="number-grid"></div>
+                <button id="cancel-picker" class="btn btn-secondary">Cancel</button>
+            </div>
+        </div>
+
+        <!-- Alert modal -->
+        <div id="alert-modal" class="modal hidden">
+            <div class="modal-content alert-content">
+                <p id="alert-message"></p>
+                <button id="alert-ok" class="btn btn-primary">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
