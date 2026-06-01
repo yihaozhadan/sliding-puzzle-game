@@ -62,7 +62,7 @@ The game uses a weighted A* algorithm with:
 3. Go to repository **Settings** → **Pages**
 4. Under **Source**, select `main` branch and `/ (root)` folder
 5. Click **Save**
-6. Your site will be available at `https://yourusername.github.io/repository-name`
+6. Your site will be available at `https://yihaozhadan.github.io/sliding-puzzle-game`
 
 ### Option 2: Using Git Command Line
 
@@ -144,6 +144,3 @@ Requires JavaScript enabled.
 
 This project is open source and available for educational purposes.
 
-## Credits
-
-Based on the React implementation from the reference code, ported to vanilla JavaScript for static hosting.

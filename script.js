@@ -13,6 +13,7 @@ let isEditing = false;
 let availableNumbers = [];
 let selectedCell = null;
 let timerInterval = null;
+let customImage = null;
 
 // DOM Elements
 const gameBoard = document.getElementById('game-board');
@@ -33,6 +34,8 @@ const cancelPicker = document.getElementById('cancel-picker');
 const alertModal = document.getElementById('alert-modal');
 const alertMessage = document.getElementById('alert-message');
 const alertOk = document.getElementById('alert-ok');
+const imageUpload = document.getElementById('image-upload');
+const uploadBtn = document.getElementById('upload-btn');
 
 // Priority Queue for A* algorithm
 class PriorityQueue {
@@ -175,7 +178,7 @@ function getRandomMoves() {
 }
 
 // Initialize board with random moves
-function initializeBoard(newSize) {
+function initializeBoard(newSize, preserveImage = false) {
     if (isEditing) {
         exitEditMode();
     }
@@ -214,6 +217,11 @@ function initializeBoard(newSize) {
     time = 0;
     timerActive = false;
     stopTimer();
+    
+    if (!preserveImage) {
+        customImage = null;
+        imageUpload.value = '';
+    }
 
     renderBoard();
     updateStats();
@@ -735,6 +743,125 @@ function hideAlert() {
     alertModal.classList.add('hidden');
 }
 
+// Image upload and cropping functions
+function handleImageUpload() {
+    imageUpload.click();
+}
+
+function handleImageSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    // Validate file type
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+    if (!validTypes.includes(file.type)) {
+        showAlert('Please upload a JPG or PNG image.');
+        imageUpload.value = '';
+        return;
+    }
+
+    // Validate file size (10MB = 10 * 1024 * 1024 bytes)
+    const maxSize = 10 * 1024 * 1024;
+    if (file.size > maxSize) {
+        showAlert('File size must be less than 10MB.');
+        imageUpload.value = '';
+        return;
+    }
+
+    // Load and crop the image
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+            const croppedImage = cropImageToSquare(img);
+            customImage = croppedImage;
+            initializeBoard(size, true);
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function cropImageToSquare(img) {
+    const size = Math.min(img.width, img.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    // Calculate crop position (center)
+    const x = (img.width - size) / 2;
+    const y = (img.height - size) / 2;
+
+    ctx.drawImage(img, x, y, size, size, 0, 0, size, size);
+    return canvas.toDataURL('image/png');
+}
+
+// Modified renderBoard to support custom images
+const originalRenderBoard = renderBoard;
+renderBoard = function() {
+    gameBoard.innerHTML = '';
+    gameBoard.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+
+    board.forEach((row, i) => {
+        row.forEach((num, j) => {
+            const tile = document.createElement('div');
+            tile.className = 'tile';
+            tile.dataset.row = i;
+            tile.dataset.col = j;
+
+            if (num === 0) {
+                tile.classList.add('empty');
+            } else {
+                tile.classList.add('filled');
+                
+                if (customImage) {
+                    // Display image instead of number
+                    const tileImage = document.createElement('div');
+                    tileImage.className = 'tile-image';
+                    tileImage.style.backgroundImage = `url(${customImage})`;
+                    
+                    // Calculate background position based on the correct position
+                    const correctRow = Math.floor((num - 1) / size);
+                    const correctCol = (num - 1) % size;
+                    const percentage = 100 / (size - 1);
+                    tileImage.style.backgroundPosition = `${correctCol * percentage}% ${correctRow * percentage}%`;
+                    tileImage.style.backgroundSize = `${size * 100}%`;
+                    
+                    tile.appendChild(tileImage);
+                } else {
+                    tile.textContent = num;
+                }
+            }
+
+            if (isSolved) {
+                tile.classList.add('solved');
+            }
+
+            if (isEditing) {
+                tile.classList.add('editing');
+                if (num !== undefined && num !== 0) {
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.className = 'delete-btn';
+                    deleteBtn.textContent = '×';
+                    deleteBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        handleNumberDelete(i, j);
+                    };
+                    tile.appendChild(deleteBtn);
+                }
+            }
+
+            if (selectedCell && selectedCell[0] === i && selectedCell[1] === j) {
+                tile.classList.add('selected');
+            }
+
+            tile.onclick = () => handleTileClick(i, j);
+            gameBoard.appendChild(tile);
+        });
+    });
+};
+
 // Event listeners
 boardSizeSelect.addEventListener('change', (e) => {
     size = parseInt(e.target.value);
@@ -747,6 +874,8 @@ solveBtn.addEventListener('click', solvePuzzle);
 nextMoveBtn.addEventListener('click', handleNextMove);
 cancelPicker.addEventListener('click', hideNumberPicker);
 alertOk.addEventListener('click', hideAlert);
+uploadBtn.addEventListener('click', handleImageUpload);
+imageUpload.addEventListener('change', handleImageSelect);
 
 // Close modals on outside click
 numberPicker.addEventListener('click', (e) => {
