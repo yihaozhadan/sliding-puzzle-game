@@ -9,10 +9,8 @@ let currentSolutionStep = -1;
 let solving = false;
 let time = 0;
 let timerActive = false;
-let isEditing = false;
-let availableNumbers = [];
-let selectedCell = null;
 let timerInterval = null;
+let customImage = null;
 
 // DOM Elements
 const gameBoard = document.getElementById('game-board');
@@ -21,18 +19,16 @@ const timeDisplay = document.getElementById('time-display');
 const solvedMessage = document.getElementById('solved-message');
 const boardSizeSelect = document.getElementById('board-size');
 const newGameBtn = document.getElementById('new-game-btn');
-const editModeBtn = document.getElementById('edit-mode-btn');
 const solveBtn = document.getElementById('solve-btn');
 const nextMoveBtn = document.getElementById('next-move-btn');
 const solveStatus = document.getElementById('solve-status');
 const hintDisplay = document.getElementById('hint-display');
 const remainingSteps = document.getElementById('remaining-steps');
-const numberPicker = document.getElementById('number-picker');
-const numberGrid = document.getElementById('number-grid');
-const cancelPicker = document.getElementById('cancel-picker');
 const alertModal = document.getElementById('alert-modal');
 const alertMessage = document.getElementById('alert-message');
 const alertOk = document.getElementById('alert-ok');
+const imageUpload = document.getElementById('image-upload');
+const uploadBtn = document.getElementById('upload-btn');
 
 // Priority Queue for A* algorithm
 class PriorityQueue {
@@ -175,11 +171,7 @@ function getRandomMoves() {
 }
 
 // Initialize board with random moves
-function initializeBoard(newSize) {
-    if (isEditing) {
-        exitEditMode();
-    }
-
+function initializeBoard(newSize, preserveImage = false) {
     size = newSize || size;
     const newBoard = createSolvedBoard(size);
     let newEmptyPos = { row: size - 1, col: size - 1 };
@@ -214,6 +206,11 @@ function initializeBoard(newSize) {
     time = 0;
     timerActive = false;
     stopTimer();
+    
+    if (!preserveImage) {
+        customImage = null;
+        imageUpload.value = '';
+    }
 
     renderBoard();
     updateStats();
@@ -284,11 +281,6 @@ function applySlideMove(row, col, slideMove) {
 function handleTileClick(row, col) {
     if (isSolved || solving) return;
 
-    if (isEditing) {
-        handleEditCellClick(row, col);
-        return;
-    }
-
     const slideMove = getSlideMove(row, col);
 
     if (slideMove) {
@@ -353,24 +345,6 @@ function renderBoard() {
                 tile.classList.add('solved');
             }
 
-            if (isEditing) {
-                tile.classList.add('editing');
-                if (num !== undefined && num !== 0) {
-                    const deleteBtn = document.createElement('button');
-                    deleteBtn.className = 'delete-btn';
-                    deleteBtn.textContent = '×';
-                    deleteBtn.onclick = (e) => {
-                        e.stopPropagation();
-                        handleNumberDelete(i, j);
-                    };
-                    tile.appendChild(deleteBtn);
-                }
-            }
-
-            if (selectedCell && selectedCell[0] === i && selectedCell[1] === j) {
-                tile.classList.add('selected');
-            }
-
             tile.onclick = () => handleTileClick(i, j);
             gameBoard.appendChild(tile);
         });
@@ -403,7 +377,7 @@ function stopTimer() {
 
 // Update solve buttons state
 function updateSolveButtons() {
-    const canSolve = !isEditing && !solving && !isSolved && !board.flat().includes(undefined);
+    const canSolve = !solving && !isSolved;
     solveBtn.disabled = !canSolve;
     nextMoveBtn.disabled = solution.length === 0 || currentSolutionStep >= solution.length - 1;
 }
@@ -423,7 +397,7 @@ function yieldToBrowser() {
 
 // Solve puzzle using A* algorithm
 async function solvePuzzle() {
-    if (solving || isEditing || isSolved) return;
+    if (solving || isSolved) return;
 
     solving = true;
     solveStatus.textContent = 'Searching...';
@@ -543,6 +517,7 @@ function handleNextMove() {
         hintDisplay.classList.remove('hidden');
         remainingSteps.textContent = `Remaining steps: ${solution.length - currentSolutionStep - 1}`;
         remainingSteps.classList.remove('hidden');
+        remainingSteps.classList.add('white');
 
         if (currentSolutionStep === solution.length - 1) {
             isSolved = true;
@@ -551,179 +526,6 @@ function handleNextMove() {
             solvedMessage.classList.remove('hidden');
         }
     }
-}
-
-// Edit mode functions
-function enterEditMode() {
-    isEditing = true;
-    board = Array(size)
-        .fill()
-        .map(() => Array(size).fill(undefined));
-    availableNumbers = Array.from({ length: size * size }, (_, i) => i);
-    moves = 0;
-    time = 0;
-    timerActive = false;
-    stopTimer();
-    solution = [];
-    currentSolutionStep = -1;
-    solveStatus.textContent = '';
-    isSolved = false;
-    solvedMessage.classList.add('hidden');
-
-    editModeBtn.textContent = 'Finish Editing';
-    editModeBtn.classList.remove('btn-secondary');
-    editModeBtn.classList.add('btn-green');
-
-    renderBoard();
-    updateStats();
-    updateSolveButtons();
-}
-
-function exitEditMode() {
-    isEditing = false;
-    selectedCell = null;
-    availableNumbers = [];
-    editModeBtn.textContent = 'Manual Setup';
-    editModeBtn.classList.remove('btn-green');
-    editModeBtn.classList.add('btn-secondary');
-}
-
-function handleEditMode() {
-    if (isEditing) {
-        if (isAllCellsFilled()) {
-            if (!isSlidingPuzzleSolvable(board, size)) {
-                const rule = size % 2 === 1
-                    ? 'the number of inversions must be even'
-                    : 'the sum of inversions and empty space row number (from bottom) must be odd';
-                showAlert(`This ${size}×${size} puzzle is not solvable. For solvability: ${rule}.`);
-                return;
-            }
-            const newEmptyPos = findEmptyPosition(board);
-            emptyPos = newEmptyPos;
-            moves = 0;
-            time = 0;
-            timerActive = false;
-            stopTimer();
-            solution = [];
-            currentSolutionStep = -1;
-            solveStatus.textContent = '';
-            isSolved = false;
-            exitEditMode();
-            renderBoard();
-            updateStats();
-            updateSolveButtons();
-        }
-    } else {
-        enterEditMode();
-    }
-}
-
-function handleEditCellClick(row, col) {
-    if (board[row][col] !== undefined) return;
-    if (availableNumbers.length === 0) return;
-
-    selectedCell = [row, col];
-    showNumberPicker();
-}
-
-function handleNumberSelect(number) {
-    if (!selectedCell) return;
-
-    const [row, col] = selectedCell;
-    board[row][col] = number;
-    selectedCell = null;
-
-    const usedNumbers = board.flat().filter((n) => n !== undefined);
-    availableNumbers = Array.from({ length: size * size }, (_, i) => i).filter((num) => {
-        if (num === 0) {
-            return usedNumbers.filter((n) => n === 0).length === 0;
-        }
-        return !usedNumbers.includes(num);
-    });
-
-    hideNumberPicker();
-    renderBoard();
-    updateSolveButtons();
-}
-
-function handleNumberDelete(row, col) {
-    const deletedNumber = board[row][col];
-    board[row][col] = undefined;
-
-    const usedNumbers = board.flat().filter((n) => n !== undefined);
-    availableNumbers = Array.from({ length: size * size }, (_, i) => i).filter((num) => {
-        if (num === 0) {
-            return usedNumbers.filter((n) => n === 0).length === 0;
-        }
-        return !usedNumbers.includes(num);
-    });
-
-    renderBoard();
-    updateSolveButtons();
-}
-
-function isAllCellsFilled() {
-    const usedNumbers = board.flat();
-    return !usedNumbers.includes(undefined) && usedNumbers.filter((n) => n === 0).length === 1;
-}
-
-// Solvability check functions
-function getInversionCount(board) {
-    const tiles = board.flat().filter((value) => value !== 0);
-    let inversions = 0;
-
-    for (let i = 0; i < tiles.length - 1; i++) {
-        for (let j = i + 1; j < tiles.length; j++) {
-            if (tiles[i] > tiles[j]) {
-                inversions++;
-            }
-        }
-    }
-
-    return inversions;
-}
-
-function findBlankRowFromBottom(board) {
-    const blankRow = board.findIndex((row) => row.includes(0));
-
-    if (blankRow === -1) {
-        return null;
-    }
-
-    return board.length - blankRow;
-}
-
-function isSlidingPuzzleSolvable(board, size) {
-    const inversions = getInversionCount(board);
-
-    if (size % 2 === 1) {
-        return inversions % 2 === 0;
-    }
-
-    const blankRowFromBottom = findBlankRowFromBottom(board);
-
-    if (blankRowFromBottom === null) {
-        return false;
-    }
-
-    return (inversions + blankRowFromBottom) % 2 === 1;
-}
-
-// Modal functions
-function showNumberPicker() {
-    numberGrid.innerHTML = '';
-    availableNumbers.forEach((num) => {
-        const btn = document.createElement('button');
-        btn.className = 'number-btn';
-        btn.textContent = num === 0 ? 'Empty' : num;
-        btn.onclick = () => handleNumberSelect(num);
-        numberGrid.appendChild(btn);
-    });
-    numberPicker.classList.remove('hidden');
-}
-
-function hideNumberPicker() {
-    numberPicker.classList.add('hidden');
 }
 
 function showAlert(message) {
@@ -735,6 +537,107 @@ function hideAlert() {
     alertModal.classList.add('hidden');
 }
 
+// Image upload and cropping functions
+function handleImageUpload() {
+    imageUpload.click();
+}
+
+function handleImageSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    // Validate file type
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+    if (!validTypes.includes(file.type)) {
+        showAlert('Please upload a JPG or PNG image.');
+        imageUpload.value = '';
+        return;
+    }
+
+    // Validate file size (10MB = 10 * 1024 * 1024 bytes)
+    const maxSize = 10 * 1024 * 1024;
+    if (file.size > maxSize) {
+        showAlert('File size must be less than 10MB.');
+        imageUpload.value = '';
+        return;
+    }
+
+    // Load and crop the image
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+            const croppedImage = cropImageToSquare(img);
+            customImage = croppedImage;
+            initializeBoard(size, true);
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function cropImageToSquare(img) {
+    const size = Math.min(img.width, img.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    // Calculate crop position (center)
+    const x = (img.width - size) / 2;
+    const y = (img.height - size) / 2;
+
+    ctx.drawImage(img, x, y, size, size, 0, 0, size, size);
+    return canvas.toDataURL('image/png');
+}
+
+// Modified renderBoard to support custom images
+const originalRenderBoard = renderBoard;
+renderBoard = function() {
+    gameBoard.innerHTML = '';
+    gameBoard.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+
+    board.forEach((row, i) => {
+        row.forEach((num, j) => {
+            const tile = document.createElement('div');
+            tile.className = 'tile';
+            tile.dataset.row = i;
+            tile.dataset.col = j;
+
+            if (num === 0) {
+                tile.classList.add('empty');
+            } else {
+                tile.classList.add('filled');
+                
+                if (customImage) {
+                    // Display image instead of number
+                    const tileImage = document.createElement('div');
+                    tileImage.className = 'tile-image';
+                    tileImage.style.backgroundImage = `url(${customImage})`;
+                    
+                    // Calculate background position based on the correct position
+                    const correctRow = Math.floor((num - 1) / size);
+                    const correctCol = (num - 1) % size;
+                    const percentage = 100 / (size - 1);
+                    tileImage.style.backgroundPosition = `${correctCol * percentage}% ${correctRow * percentage}%`;
+                    tileImage.style.backgroundSize = `${size * 100}%`;
+                    
+                    tile.appendChild(tileImage);
+                } else {
+                    tile.textContent = num;
+                }
+            }
+
+            if (isSolved) {
+                tile.classList.add('solved');
+            }
+
+            tile.onclick = () => handleTileClick(i, j);
+            gameBoard.appendChild(tile);
+        });
+    });
+};
+
 // Event listeners
 boardSizeSelect.addEventListener('change', (e) => {
     size = parseInt(e.target.value);
@@ -742,17 +645,13 @@ boardSizeSelect.addEventListener('change', (e) => {
 });
 
 newGameBtn.addEventListener('click', () => initializeBoard(size));
-editModeBtn.addEventListener('click', handleEditMode);
 solveBtn.addEventListener('click', solvePuzzle);
 nextMoveBtn.addEventListener('click', handleNextMove);
-cancelPicker.addEventListener('click', hideNumberPicker);
 alertOk.addEventListener('click', hideAlert);
+uploadBtn.addEventListener('click', handleImageUpload);
+imageUpload.addEventListener('change', handleImageSelect);
 
 // Close modals on outside click
-numberPicker.addEventListener('click', (e) => {
-    if (e.target === numberPicker) hideNumberPicker();
-});
-
 alertModal.addEventListener('click', (e) => {
     if (e.target === alertModal) hideAlert();
 });
