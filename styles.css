@@ -199,13 +199,13 @@ header h1 {
 }
 
 #solve-status {
-    color: #4b5563;
+    color: #f4f5f8;
     font-size: 0.95rem;
     margin-bottom: 8px;
 }
 
 .hint {
-    color: #1f2937;
+    color: #f4f5f8;
     font-weight: 500;
     margin-bottom: 4px;
 }
@@ -215,7 +215,7 @@ header h1 {
 }
 
 .remaining-steps {
-    color: #6b7280;
+    color: #f4f5f8;
     font-size: 0.9rem;
 }
 

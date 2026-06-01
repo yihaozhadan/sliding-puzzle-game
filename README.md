@@ -5,6 +5,7 @@ A classic sliding puzzle game built with HTML, CSS, and vanilla JavaScript. Arra
 ## Features
 
 - **Multiple Board Sizes**: Support for 3×3 through 8×8 grids
+- **Custom Images**: Upload your own images to create personalized puzzles
 - **Smart Solving**: A* algorithm with Manhattan distance heuristic to find optimal solutions
 - **Manual Setup**: Create custom puzzle layouts with solvability validation
 - **Step-by-Step Solution**: View and execute solution moves one at a time
@@ -21,19 +22,10 @@ A classic sliding puzzle game built with HTML, CSS, and vanilla JavaScript. Arra
 ## Game Controls
 
 - **Board Size**: Select grid size from 3×3 to 8×8
+- **Custom Image**: Upload a JPG or PNG image (max 10MB) to create a personalized puzzle. The image will be automatically cropped to a square and divided into tiles
 - **New Game**: Start a new game with current settings
-- **Manual Setup**: Enter edit mode to create custom layouts
 - **Solve**: Use A* algorithm to find a solution
 - **Next Move**: Execute the next step from the solution
-
-## Manual Setup Mode
-
-1. Click "Manual Setup" to enter edit mode
-2. Click empty cells to place numbers
-3. Use the number picker to select values (0 for empty space)
-4. Click × on a tile to remove it
-5. Click "Finish Editing" when complete
-6. The game validates solvability before starting
 
 **Solvability Rules**:
 - Odd-sized boards (3×3, 5×5): Number of inversions must be even
@@ -62,7 +54,7 @@ The game uses a weighted A* algorithm with:
 3. Go to repository **Settings** → **Pages**
 4. Under **Source**, select `main` branch and `/ (root)` folder
 5. Click **Save**
-6. Your site will be available at `https://yihaozhadan.github.io/sliding-puzzle-game`
+6. Your site will be available at `https://yourusername.github.io/sliding-puzzle-game`
 
 ### Option 2: Using Git Command Line
 
@@ -85,35 +77,6 @@ git push -u origin main
 ```
 
 Then enable GitHub Pages in repository settings as described above.
-
-### Option 3: Using GitHub Actions (Automated)
-
-Create `.github/workflows/deploy.yml`:
-
-```yaml
-name: Deploy to GitHub Pages
-
-on:
-  push:
-    branches: [ main ]
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - uses: actions/upload-pages-artifact@v2
-        with:
-          path: .
-      - uses: actions/deploy-pages@v2
-```
-
-Enable GitHub Pages in settings with **Source** set to **GitHub Actions**.
 
 ## File Structure
 
